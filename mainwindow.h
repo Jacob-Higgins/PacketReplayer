@@ -9,6 +9,10 @@ class MainWindow;
 }
 QT_END_NAMESPACE
 
+//Forward Class Declarations
+class ZmqManager;
+
+//This Class Declaration
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -19,5 +23,6 @@ public:
 
 private:
     Ui::MainWindow *ui;
+    ZmqManager *m_zmqManager = nullptr;
 };
 #endif // MAINWINDOW_H
