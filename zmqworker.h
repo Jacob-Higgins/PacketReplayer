@@ -10,6 +10,13 @@
 //Use a QTimer to periodically check for incoming packets without blocking the whole thread
 
 #include <QObject>
+#include <zmq.hpp>
+#include <memory>
+#include <QByteArray>
+#include <QDateTime>
+
+//forward class declarations
+class QTimer;
 
 class ZmqWorker : public QObject
 {
@@ -21,7 +28,19 @@ public:
 public slots:
     void start();
 
+private slots:
+    void pollMessages();
+
 signals:
+    void messageReceived(const QByteArray &message, const QDateTime &receivedAt);// signal to send recieved data from pullSocket to slot in the main thread
+
+private:
+    std::unique_ptr<zmq::context_t> m_context;// using C++ smart pointer rather than Qt objects so that creation of m_context can be delayed until worker instance is moved to worker thread
+    std::unique_ptr<zmq::socket_t> m_pullSocket;// again a C++ smart pointer for the creation of the pull socket
+    QTimer *m_pollTimer = nullptr; //QTimer is a QObject and can hence be owned by ZmqWorker
+
+    void setupPullSocket();
+    void setupPollingTimer();
 };
 
 #endif // ZMQWORKER_H

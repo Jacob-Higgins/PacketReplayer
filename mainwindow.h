@@ -2,6 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
+#include <QDateTime>
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -21,8 +22,15 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
+signals:
+
+private slots:
+    void onMessageReceived(const QByteArray &message, const QDateTime &receivedAt);
+
 private:
     Ui::MainWindow *ui;
     ZmqManager *m_zmqManager = nullptr;
+
+    void setupSignalsSlots();
 };
 #endif // MAINWINDOW_H

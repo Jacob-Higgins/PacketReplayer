@@ -37,4 +37,6 @@ void ZmqManager::setupSignalsSlots()
     connect(m_thread, &QThread::started, m_worker, &ZmqWorker::start);
 
     connect(m_thread, &QThread::finished, m_worker, &ZmqWorker::deleteLater);
+
+    connect(m_worker, &ZmqWorker::messageReceived,this, &ZmqManager::messageReceived,Qt::QueuedConnection);
 }

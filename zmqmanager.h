@@ -23,6 +23,8 @@ public:
     ~ZmqManager() override;
 
 signals:
+    void messageReceived(const QByteArray &message, const QDateTime &receivedAt);// intermediate signal to forward same signal from ZmqWorker through to MainWindow
+
 
 private:
     QThread *m_thread = nullptr;
