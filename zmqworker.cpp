@@ -28,6 +28,13 @@ ZmqWorker::~ZmqWorker()
         qDebug() << "ZMQ PULL socket destroyed";
     }
 
+    //destroy the push socket before destroying the ZMQ context
+    if (m_pushSocket){
+        qDebug() << "Destroying ZMQ PUSH socket:" << m_pushSocket->handle();
+        m_pushSocket.reset();
+        qDebug() << "ZMQ PUSH socket destroyed";
+    }
+
     //need to destroy the ZMQ context after all socketsd closed (which runs it's own thread)
     if (m_context){
         qDebug() << "Destroying ZMQ context:" << m_context->handle();
@@ -53,14 +60,45 @@ void ZmqWorker::start()
         return;
     }
 
-    //if context creates sucessfully, then setup the pull socket
+    //if context creates sucessfully, then setup the pull and push socket
     setupPullSocket();
-
+    setupPushSocket();
     //assuming the pullSocket gets created successfully, start polling
     if (m_pullSocket){
         setupPollingTimer();
     }
 
+}
+
+void ZmqWorker::sendMessage(const QByteArray &message)
+{
+    //catch error where message ready to send when no PUSH socket exists
+    if (!m_pushSocket)
+    {
+        qWarning() << "ZMQ PUSH socket unavailable";
+        return;// don't try to carry on
+    }
+
+    try
+    {
+        //try sending the message data to she PUSH socket (we are adding the data to the buffer of the m_pushSocket zmq variable)
+        //result of that send, result is the number of bytes successfully queued to the socket
+        auto result = m_pushSocket->send(zmq::buffer(message.constData(), message.size()),zmq::send_flags::dontwait);//send immediately and don't block thread if socket not available
+
+        //so if result=0 then there has been some issue
+        if (!result)
+        {
+            qWarning() << "ZMQ PUSH socket not ready to send";
+            return;
+        }
+
+        //also qDebug what has been queued to the socket to send (in hex for readability)
+        qDebug().noquote() << "ZMQ queued" << *result << "bytes:" << message.toHex(' ');
+    }
+    catch (const zmq::error_t &error)// catch errors from zmq library workings
+    {
+        qWarning() << "ZMQ send error:" << error.what();
+    }
 }
 
 void ZmqWorker::pollMessages()
@@ -116,6 +154,26 @@ void ZmqWorker::setupPullSocket()
     catch (const zmq::error_t &error) {
         m_pullSocket.reset();
         qWarning() << "Failed to initialise ZMQ PULL socket:" << error.what();
+    }
+}
+
+void ZmqWorker::setupPushSocket()
+{
+    try
+    {
+        //creating PUSH socket
+        m_pushSocket = std::make_unique<zmq::socket_t>(*m_context, zmq::socket_type::push);
+        m_pushSocket->set(zmq::sockopt::linger, 0);
+        qDebug() << "ZMQ PUSH socket created:" << m_pushSocket->handle();
+
+        //Bind push socket to desired address - like PULL we can later make this a gui option.
+        m_pushSocket->bind("tcp://127.0.0.1:5224");
+        qDebug() << "ZMQ PUSH socket bound to:" << "tcp://127.0.0.1:5224";
+    }
+    catch (const zmq::error_t &error)
+    {
+        m_pushSocket.reset();
+        qWarning() << "Failed to initialise ZMQ PUSH socket:" << error.what();
     }
 }
 

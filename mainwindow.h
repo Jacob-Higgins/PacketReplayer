@@ -26,10 +26,12 @@ signals:
 
 private slots:
     void onMessageReceived(const QByteArray &message, const QDateTime &receivedAt);
+    void replayLastReceivedMessage();
 
 private:
     Ui::MainWindow *ui;
     ZmqManager *m_zmqManager = nullptr;
+    QByteArray m_lastReceivedMessage;
 
     void setupSignalsSlots();
 };

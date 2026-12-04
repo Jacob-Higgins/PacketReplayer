@@ -27,6 +27,7 @@ public:
 
 public slots:
     void start();
+    void sendMessage(const QByteArray &message);
 
 private slots:
     void pollMessages();
@@ -35,11 +36,17 @@ signals:
     void messageReceived(const QByteArray &message, const QDateTime &receivedAt);// signal to send recieved data from pullSocket to slot in the main thread
 
 private:
+    //ZMQ Context
     std::unique_ptr<zmq::context_t> m_context;// using C++ smart pointer rather than Qt objects so that creation of m_context can be delayed until worker instance is moved to worker thread
+    //PULL Socket
     std::unique_ptr<zmq::socket_t> m_pullSocket;// again a C++ smart pointer for the creation of the pull socket
+    //QTimer for PULL socket
     QTimer *m_pollTimer = nullptr; //QTimer is a QObject and can hence be owned by ZmqWorker
+    //PUSH Socket
+    std::unique_ptr<zmq::socket_t> m_pushSocket;// a C++ smart pointer for the creation of the push socket
 
     void setupPullSocket();
+    void setupPushSocket();
     void setupPollingTimer();
 };
 

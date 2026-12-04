@@ -32,6 +32,11 @@ ZmqManager::~ZmqManager()
     qDebug() << "ZmqManager Instance destroyed";
 }
 
+void ZmqManager::sendMessage(const QByteArray &message)
+{
+    emit sendRequested(message);
+}
+
 void ZmqManager::setupSignalsSlots()
 {
     connect(m_thread, &QThread::started, m_worker, &ZmqWorker::start);
@@ -39,4 +44,6 @@ void ZmqManager::setupSignalsSlots()
     connect(m_thread, &QThread::finished, m_worker, &ZmqWorker::deleteLater);
 
     connect(m_worker, &ZmqWorker::messageReceived,this, &ZmqManager::messageReceived,Qt::QueuedConnection);
+
+    connect(this, &ZmqManager::sendRequested, m_worker, &ZmqWorker::sendMessage, Qt::QueuedConnection);
 }

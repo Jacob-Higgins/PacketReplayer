@@ -22,9 +22,12 @@ public:
     explicit ZmqManager(QObject *parent = nullptr);
     ~ZmqManager() override;
 
+public slots:
+    void sendMessage(const QByteArray &message);
+
 signals:
     void messageReceived(const QByteArray &message, const QDateTime &receivedAt);// intermediate signal to forward same signal from ZmqWorker through to MainWindow
-
+    void sendRequested(const QByteArray &message);
 
 private:
     QThread *m_thread = nullptr;
